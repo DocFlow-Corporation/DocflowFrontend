@@ -9,9 +9,11 @@ import type {
 import { ErrorState } from '../components/ErrorState';
 import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
+import { PdfPreview } from '../components/PdfPreview';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { useUserDirectory } from '../components/UserDirectoryProvider';
 import { useApiData } from '../hooks/useApiData';
 import {
   decisionTypeLabel,
@@ -31,6 +33,7 @@ type DialogType = 'approve' | 'reject' | null;
 export function TaskDetailPage() {
   const { taskId = '' } = useParams();
   const { pushToast } = useToast();
+  const { nameOf } = useUserDirectory();
   const [dialog, setDialog] = useState<DialogType>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -242,7 +245,7 @@ export function TaskDetailPage() {
             </div>
             <div>
               <dt>Владелец</dt>
-              <dd>{shortId(data.documentOwnerUserId)}</dd>
+              <dd>{nameOf(data.documentOwnerUserId)}</dd>
             </div>
             <div>
               <dt>Шаг</dt>
@@ -283,13 +286,28 @@ export function TaskDetailPage() {
                     <span>{formatDateTime(decision.createdAt)}</span>
                   </header>
                   <p>{decision.comment || 'Без комментария'}</p>
-                  <span className="muted">пользователь {shortId(decision.userId)}</span>
+                  <span className="muted">{nameOf(decision.userId)}</span>
                 </article>
               ))}
             </div>
           )}
         </section>
       </div>
+
+      <section className="surface surface--flush">
+        <div className="section-heading section-heading--padded">
+          <div>
+            <h2>Документ</h2>
+            <p>Проверьте PDF перед согласованием или подписанием.</p>
+          </div>
+        </div>
+        <div className="pdf-preview-wrap">
+          <PdfPreview
+            documentId={data.documentId}
+            versionId={data.documentVersionId}
+          />
+        </div>
+      </section>
 
       {signatureRequest ? (
         <section className="surface signature-panel">

@@ -10,6 +10,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { AppShell } from './components/AppShell';
 import { RequireAdmin, RequireAuth } from './components/Guards';
 import { ToastProvider } from './components/Toast';
+import { UserDirectoryProvider } from './components/UserDirectoryProvider';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { AdminPage } from './pages/AdminPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -51,7 +52,9 @@ export default function App() {
             <Route
               element={
                 <RequireAuth>
-                  <AppShell />
+                  <UserDirectoryProvider>
+                    <AppShell />
+                  </UserDirectoryProvider>
                 </RequireAuth>
               }
             >

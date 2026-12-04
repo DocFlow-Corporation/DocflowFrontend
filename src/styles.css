@@ -1676,20 +1676,26 @@ h2 {
   position: fixed;
   inset: 0;
   z-index: 80;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
   padding: 20px;
   background: rgba(17, 26, 36, 0.62);
+  overscroll-behavior: contain;
 }
 
 .modal {
   width: min(100%, 520px);
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
+  margin: auto;
   padding: 22px;
   background: var(--white);
   border: 1px solid var(--line-strong);
   box-shadow: 0 24px 60px rgba(17, 26, 36, 0.24);
+  overscroll-behavior: contain;
   animation: modal-in 180ms ease-out both;
 }
 
@@ -2308,4 +2314,213 @@ h2 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.employee-select {
+  position: relative;
+  width: 100%;
+}
+
+.employee-select__trigger {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  text-align: left;
+}
+
+.employee-select__trigger:disabled {
+  background: var(--paper-2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.employee-select__trigger--empty {
+  color: var(--muted);
+}
+
+.employee-select__chevron {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.employee-select__menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 0 16px 36px rgb(17 26 36 / 18%);
+  overflow: hidden;
+}
+
+.employee-select__search {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  outline: none;
+}
+
+.employee-select__options {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.employee-select__option {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+}
+
+.employee-select__option:last-child {
+  border-bottom: 0;
+}
+
+.employee-select__option:hover,
+.employee-select__option--active {
+  background: var(--cobalt-soft);
+}
+
+.employee-select__option strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.employee-select__option span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.employee-select__empty {
+  padding: 14px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field-hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pdf-preview-wrap {
+  padding: 0 20px 20px;
+}
+
+.pdf-preview {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.pdf-preview__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--white);
+}
+
+.pdf-preview__toolbar > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdf-preview__toolbar span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pdf-preview__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pdf-preview__frame {
+  display: block;
+  width: 100%;
+  height: min(72vh, 780px);
+  min-height: 520px;
+  border: 0;
+  background: var(--paper-2);
+}
+
+.pdf-preview__state {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pdf-preview__state strong {
+  color: var(--ink-3);
+}
+
+.pdf-preview__spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-top-color: var(--cobalt);
+  border-radius: 50%;
+  animation: pdf-spin 0.8s linear infinite;
+}
+
+@keyframes pdf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .pdf-preview-wrap {
+    padding: 0 12px 12px;
+  }
+
+  .pdf-preview__toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pdf-preview__frame {
+    height: 62vh;
+    min-height: 360px;
+  }
+}
+
+.modal .employee-select__menu {
+  position: static;
+  margin-top: 4px;
+  box-shadow: none;
+}
+
+.modal .employee-select__options {
+  max-height: 220px;
 }

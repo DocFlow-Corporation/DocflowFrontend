@@ -9,6 +9,7 @@ import type {
   BatchImportUsersResponse,
   ContactVerificationRequestResult,
   CreateTenantUserRequest,
+  DirectoryUser,
   InvitationPreview,
   LoginRequest,
   MeResponse,
@@ -103,6 +104,25 @@ export const identityApi = {
     return apiRequest<AdminUser[]>(
       config.identityApiUrl,
       `/api/v1/admin/tenants/${tenantId}/users`,
+    );
+  },
+
+  searchUsers(query = '', take = 100, includeInactive = false) {
+    const params = new URLSearchParams();
+
+    if (query.trim()) {
+      params.set('query', query.trim());
+    }
+
+    params.set('take', String(take));
+
+    if (includeInactive) {
+      params.set('includeInactive', 'true');
+    }
+
+    return apiRequest<DirectoryUser[]>(
+      config.identityApiUrl,
+      `/api/v1/users?${params.toString()}`,
     );
   },
 

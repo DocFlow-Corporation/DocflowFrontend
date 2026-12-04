@@ -9,6 +9,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { useUserDirectory } from '../components/UserDirectoryProvider';
 import { useApiData } from '../hooks/useApiData';
 import {
   formatDateTime,
@@ -25,6 +26,7 @@ import {
 export function WorkflowDetailPage() {
   const { workflowId = '' } = useParams();
   const { pushToast } = useToast();
+  const { nameOf } = useUserDirectory();
   const [comment, setComment] = useState('');
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelComment, setCancelComment] = useState('');
@@ -41,6 +43,11 @@ export function WorkflowDetailPage() {
 
   const workflow = data;
   const canCancel = workflow.status === 0 || workflow.status === 1;
+
+  function stepNumber(order: number) {
+    const index = workflow.steps.findIndex((step) => step.order === order);
+    return index >= 0 ? index + 1 : order + 1;
+  }
 
   async function addComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -146,12 +153,12 @@ export function WorkflowDetailPage() {
           </div>
 
           <ol className="step-timeline">
-            {data.steps.map((step) => (
+            {data.steps.map((step, index) => (
               <li
                 key={`${step.order}-${step.name}`}
                 className={`step-timeline__item step-timeline__item--${stepStatusTone(step.status)}`}
               >
-                <span className="step-timeline__index">{step.order + 1}</span>
+                <span className="step-timeline__index">{index + 1}</span>
                 <div className="step-timeline__body">
                   <div className="step-timeline__title">
                     <strong>{step.name}</strong>
@@ -161,7 +168,7 @@ export function WorkflowDetailPage() {
                   </div>
                   <span>
                     {stepKindLabel(step.kind)}
-                    {step.assigneeUserId ? ` · ${shortId(step.assigneeUserId)}` : ''}
+                    {step.assigneeUserId ? ` · ${nameOf(step.assigneeUserId)}` : ''}
                     {step.assigneeRoleCode ? ` · ${step.assigneeRoleCode}` : ''}
                   </span>
                   <div className="step-timeline__dates">
@@ -200,7 +207,7 @@ export function WorkflowDetailPage() {
                   <div className="task-row__body">
                     <strong>{task.stepName}</strong>
                     <span>
-                      Шаг {task.stepOrder + 1} · исполнитель {shortId(task.assigneeUserId)}
+                      Шаг {stepNumber(task.stepOrder)} · исполнитель {nameOf(task.assigneeUserId)}
                     </span>
                   </div>
                   <div className="task-row__meta">
@@ -234,7 +241,7 @@ export function WorkflowDetailPage() {
             {data.comments.map((item) => (
               <article key={item.id} className="comment">
                 <header>
-                  <strong>{shortId(item.authorUserId)}</strong>
+                  <strong>{nameOf(item.authorUserId)}</strong>
                   <span>{formatDateTime(item.createdAt)}</span>
                 </header>
                 <p>{item.text}</p>

@@ -137,10 +137,6 @@ export function WorkflowsPage() {
                         {workflow.currentStep ? (
                           <span>
                             {workflow.currentStep.name}
-                            <span className="muted">
-                              {' '}
-                              · шаг {workflow.currentStep.order + 1}
-                            </span>
                           </span>
                         ) : (
                           '—'

@@ -2,9 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { documentsApi } from '../api/documents';
+import { identityApi } from '../api/identity';
 import type { DocumentTemplateType } from '../api/types';
+import {
+  EmployeeSelect,
+  employeeName,
+  type EmployeeOption,
+} from '../components/EmployeeSelect';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
+import { useApiData } from '../hooks/useApiData';
 
 const templates: Array<{
   value: DocumentTemplateType;
@@ -51,11 +58,30 @@ export function DocumentCreatePage() {
     age: '',
     address: '',
   });
+  const [employeeId, setEmployeeId] = useState('');
+  const [assigneeUserId, setAssigneeUserId] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const {
+    data: employeesData,
+    loading: employeesLoading,
+    error: employeesError,
+  } = useApiData(() => identityApi.searchUsers(), []);
+  const employees = employeesData ?? [];
+
   function update(field: string, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function selectEmployee(id: string, employee: EmployeeOption | null) {
+    setEmployeeId(id);
+
+    if (!employee) return;
+
+    const name = employeeName(employee);
+    update('employeeName', name);
+    update('personName', name);
   }
 
   function buildContent(): Record<string, unknown> {
@@ -90,6 +116,12 @@ export function DocumentCreatePage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
+
+    if (!employeeId) {
+      setError('Выберите сотрудника из списка.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -100,7 +132,15 @@ export function DocumentCreatePage() {
       });
 
       pushToast('Документ создан. PDF собирается в фоне.', 'success');
-      navigate(`/documents/${result.documentId}`);
+
+      const params = new URLSearchParams();
+
+      if (assigneeUserId) {
+        params.set('assignee', assigneeUserId);
+      }
+
+      const query = params.toString();
+      navigate(`/documents/${result.documentId}${query ? `?${query}` : ''}`);
     } catch (createError) {
       setError(
         createError instanceof ApiError
@@ -153,6 +193,37 @@ export function DocumentCreatePage() {
         <section className="surface form-section">
           <div className="section-heading">
             <div>
+              <h2>Маршрут</h2>
+              <p>
+                Можно оставить пустым — тогда маршрут запустится по настроенному
+                шаблону. Или выберите сотрудника для ручного запуска.
+              </p>
+            </div>
+          </div>
+
+          <label className="field">
+            <span>Согласующий</span>
+            <EmployeeSelect
+              users={employees}
+              value={assigneeUserId}
+              onChange={(id) => setAssigneeUserId(id)}
+              placeholder="По шаблону маршрута"
+              loading={employeesLoading}
+              disabled={Boolean(employeesError)}
+            />
+          </label>
+
+          {employeesError ? (
+            <p className="field-hint">
+              Не удалось загрузить список сотрудников. Маршрут можно запустить
+              позже в карточке документа.
+            </p>
+          ) : null}
+        </section>
+
+        <section className="surface form-section">
+          <div className="section-heading">
+            <div>
               <h2>Данные документа</h2>
               <p>Название увидят участники маршрута и получатели писем.</p>
             </div>
@@ -172,10 +243,12 @@ export function DocumentCreatePage() {
             <div className="form-grid form-grid--two">
               <label className="field">
                 <span>Сотрудник</span>
-                <input
-                  value={values.employeeName}
-                  onChange={(event) => update('employeeName', event.target.value)}
-                  required
+                <EmployeeSelect
+                  users={employees}
+                  value={employeeId}
+                  onChange={selectEmployee}
+                  loading={employeesLoading}
+                  disabled={Boolean(employeesError)}
                 />
               </label>
               <label className="field">
@@ -238,10 +311,12 @@ export function DocumentCreatePage() {
               </label>
               <label className="field">
                 <span>Сотрудник</span>
-                <input
-                  value={values.employeeName}
-                  onChange={(event) => update('employeeName', event.target.value)}
-                  required
+                <EmployeeSelect
+                  users={employees}
+                  value={employeeId}
+                  onChange={selectEmployee}
+                  loading={employeesLoading}
+                  disabled={Boolean(employeesError)}
                 />
               </label>
               <label className="field">
@@ -276,10 +351,12 @@ export function DocumentCreatePage() {
             <div className="form-grid form-grid--two">
               <label className="field">
                 <span>Имя</span>
-                <input
-                  value={values.personName}
-                  onChange={(event) => update('personName', event.target.value)}
-                  required
+                <EmployeeSelect
+                  users={employees}
+                  value={employeeId}
+                  onChange={selectEmployee}
+                  loading={employeesLoading}
+                  disabled={Boolean(employeesError)}
                 />
               </label>
               <label className="field">

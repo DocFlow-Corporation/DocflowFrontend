@@ -52,7 +52,7 @@ export const workflowApi = {
     );
   },
 
-  start(documentId: string, versionId: string) {
+  start(documentId: string, versionId: string, assigneeUserId?: string) {
     return apiRequest<StartWorkflowResult>(
       config.workflowApiUrl,
       '/api/v1/workflows',
@@ -63,6 +63,7 @@ export const workflowApi = {
           documentId,
           versionId,
           correlationId: null,
+          assigneeUserId: assigneeUserId || null,
         },
       },
     );

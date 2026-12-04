@@ -135,6 +135,20 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface DirectoryUser {
+  id: string;
+  tenantId: string;
+  departmentId?: string | null;
+  managerUserId?: string | null;
+  email: string;
+  displayName: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string | null;
+  roles: string[];
+  isActive: boolean;
+}
+
 export interface CreateTenantUserRequest {
   email: string;
   temporaryPassword: string;

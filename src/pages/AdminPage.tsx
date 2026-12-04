@@ -15,6 +15,7 @@ import type {
   WorkflowStepKind,
 } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { EmployeeSelect } from '../components/EmployeeSelect';
 import { ErrorState } from '../components/ErrorState';
 import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/Spinner';
@@ -655,22 +656,14 @@ export function AdminPage() {
                   </label>
                   <label className="field">
                     <span>Исполнитель</span>
-                    <select
+                    <EmployeeSelect
+                      users={data.users.filter((item) => item.isActive)}
                       value={step.assigneeUserId || firstAssignee}
-                      onChange={(event) =>
-                        updateStep(index, { assigneeUserId: event.target.value })
+                      onChange={(id) =>
+                        updateStep(index, { assigneeUserId: id })
                       }
-                      required
-                    >
-                      <option value="">Выберите</option>
-                      {data.users
-                        .filter((item) => item.isActive)
-                        .map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {displayUserName(item.firstName, item.lastName, item.email)}
-                          </option>
-                        ))}
-                    </select>
+                      placeholder="Выберите сотрудника"
+                    />
                   </label>
                   <label className="field">
                     <span>Срок, ч</span>

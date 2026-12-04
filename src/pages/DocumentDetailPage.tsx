@@ -1,19 +1,24 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { documentsApi } from '../api/documents';
+import { identityApi } from '../api/identity';
 import { workflowApi } from '../api/workflow';
 import type {
   DocumentDetails,
   DocumentVersion,
   WorkflowListItem,
 } from '../api/types';
+import { EmployeeSelect } from '../components/EmployeeSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
+import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
+import { PdfPreview } from '../components/PdfPreview';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { useUserDirectory } from '../components/UserDirectoryProvider';
 import { useApiData } from '../hooks/useApiData';
 import {
   documentStatusLabel,
@@ -32,10 +37,26 @@ interface DocumentPageData {
 
 export function DocumentDetailPage() {
   const { documentId = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { pushToast } = useToast();
+  const { nameOf } = useUserDirectory();
   const [downloadingId, setDownloadingId] = useState('');
   const [starting, setStarting] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
+  const [startMode, setStartMode] = useState<'template' | 'employee'>(
+    searchParams.get('assignee') ? 'employee' : 'template',
+  );
+  const [assigneeUserId, setAssigneeUserId] = useState(
+    searchParams.get('assignee') ?? '',
+  );
+  const [previewVersionId, setPreviewVersionId] = useState('');
+
+  const {
+    data: employeesData,
+    loading: employeesLoading,
+  } = useApiData(() => identityApi.searchUsers(), []);
+  const employees = employeesData ?? [];
 
   const { data, loading, error, reload } = useApiData<DocumentPageData>(async () => {
     const [document, workflows] = await Promise.all([
@@ -84,19 +105,41 @@ export function DocumentDetailPage() {
 
   async function startWorkflow() {
     if (!currentVersion) return;
+
+    if (startMode === 'employee' && !assigneeUserId) {
+      pushToast('Выберите сотрудника для маршрута.', 'error');
+      return;
+    }
+
     setStarting(true);
 
     try {
-      const result = await workflowApi.start(document.id, currentVersion.id);
+      const result = await workflowApi.start(
+        document.id,
+        currentVersion.id,
+        startMode === 'employee' ? assigneeUserId : undefined,
+      );
       pushToast('Маршрут запущен.', 'success');
+      setStartOpen(false);
       navigate(`/workflows/${result.workflowId}`);
     } catch (startError) {
-      pushToast(
-        startError instanceof ApiError
-          ? startError.message
-          : 'Не удалось запустить маршрут.',
-        'error',
-      );
+      if (
+        startError instanceof ApiError &&
+        startError.code === 'workflow.no_route_definition'
+      ) {
+        setStartMode('employee');
+        pushToast(
+          'Для этого типа не настроен шаблон. Выберите сотрудника.',
+          'error',
+        );
+      } else {
+        pushToast(
+          startError instanceof ApiError
+            ? startError.message
+            : 'Не удалось запустить маршрут.',
+          'error',
+        );
+      }
     } finally {
       setStarting(false);
     }
@@ -133,10 +176,10 @@ export function DocumentDetailPage() {
               <button
                 className="button button--primary"
                 type="button"
-                onClick={() => void startWorkflow()}
+                onClick={() => setStartOpen(true)}
                 disabled={starting}
               >
-                {starting ? 'Запускаем…' : 'Запустить маршрут'}
+                Запустить маршрут
               </button>
             ) : null}
           </>
@@ -168,7 +211,7 @@ export function DocumentDetailPage() {
             </div>
             <div>
               <dt>Автор</dt>
-              <dd>{shortId(document.authorId)}</dd>
+              <dd>{nameOf(document.authorId)}</dd>
             </div>
             <div>
               <dt>Создан</dt>
@@ -234,6 +277,31 @@ export function DocumentDetailPage() {
       <section className="surface surface--flush">
         <div className="section-heading section-heading--padded">
           <div>
+            <h2>Документ</h2>
+            <p>Предпросмотр PDF обновляется автоматически после сборки.</p>
+          </div>
+          {previewVersionId && previewVersionId !== currentVersion?.id ? (
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => setPreviewVersionId('')}
+            >
+              Вернуться к текущей версии
+            </button>
+          ) : null}
+        </div>
+
+        <div className="pdf-preview-wrap">
+          <PdfPreview
+            documentId={document.id}
+            versionId={previewVersionId || currentVersion?.id}
+          />
+        </div>
+      </section>
+
+      <section className="surface surface--flush">
+        <div className="section-heading section-heading--padded">
+          <div>
             <h2>Версии</h2>
             <p>Каждая версия хранит свой статус и PDF.</p>
           </div>
@@ -274,6 +342,14 @@ export function DocumentDetailPage() {
                       <button
                         className="text-button"
                         type="button"
+                        onClick={() => setPreviewVersionId(version.id)}
+                        disabled={version.pdfStatus !== 'Ready'}
+                      >
+                        Просмотреть
+                      </button>
+                      <button
+                        className="text-button"
+                        type="button"
                         onClick={() => void downloadPdf(version)}
                         disabled={
                           downloadingId === version.id || version.pdfStatus !== 'Ready'
@@ -289,6 +365,72 @@ export function DocumentDetailPage() {
           </div>
         )}
       </section>
+
+      {startOpen ? (
+        <Modal title="Запустить маршрут" onClose={() => setStartOpen(false)}>
+          <div className="form-stack">
+            <p className="modal-copy">
+              Выберите готовый шаблон маршрута или укажите сотрудника, который
+              должен согласовать документ.
+            </p>
+
+            <label className="check-row">
+              <input
+                type="radio"
+                name="start-mode"
+                checked={startMode === 'template'}
+                onChange={() => setStartMode('template')}
+              />
+              <span>По шаблону</span>
+            </label>
+
+            <label className="check-row">
+              <input
+                type="radio"
+                name="start-mode"
+                checked={startMode === 'employee'}
+                onChange={() => setStartMode('employee')}
+              />
+              <span>Выбрать сотрудника</span>
+            </label>
+
+            {startMode === 'employee' ? (
+              <label className="field">
+                <span>Согласующий</span>
+                <EmployeeSelect
+                  users={employees}
+                  value={assigneeUserId}
+                  onChange={(id) => setAssigneeUserId(id)}
+                  loading={employeesLoading}
+                  placeholder="Выберите сотрудника"
+                />
+              </label>
+            ) : null}
+
+            <div className="form-actions">
+              <button
+                className="button button--ghost"
+                type="button"
+                onClick={() => setStartOpen(false)}
+                disabled={starting}
+              >
+                Отмена
+              </button>
+              <button
+                className="button button--primary"
+                type="button"
+                onClick={() => void startWorkflow()}
+                disabled={
+                  starting ||
+                  (startMode === 'employee' && !assigneeUserId)
+                }
+              >
+                {starting ? 'Запускаем…' : 'Запустить'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }
