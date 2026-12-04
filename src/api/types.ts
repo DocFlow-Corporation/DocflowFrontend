@@ -146,6 +146,30 @@ export interface CreateTenantUserRequest {
   roles: string[];
 }
 
+export type ContactChannel = 'Email' | 'Phone' | 'Telegram' | 'Sms';
+
+export interface UserContact {
+  id: string;
+  channel: ContactChannel;
+  value: string;
+  isPrimary: boolean;
+  isVerified: boolean;
+  verifiedAt?: string | null;
+}
+
+export interface AddContactRequest {
+  tenantId: string;
+  channel: ContactChannel;
+  value: string;
+  isPrimary: boolean;
+}
+
+export interface ContactVerificationRequestResult {
+  expiresAt?: string | null;
+  resendAvailableAt?: string | null;
+  code?: string | null;
+}
+
 export type DocumentTemplateType =
   | 'PersonalData'
   | 'VacationRequest'

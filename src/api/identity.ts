@@ -2,10 +2,12 @@ import { config } from '../config';
 import { apiRequest } from './client';
 import type {
   AcceptInviteRequest,
+  AddContactRequest,
   AdminUser,
   AuthResponse,
   BatchImportUsersRequest,
   BatchImportUsersResponse,
+  ContactVerificationRequestResult,
   CreateTenantUserRequest,
   InvitationPreview,
   LoginRequest,
@@ -13,6 +15,7 @@ import type {
   RegisterTenantRequest,
   SelfRegisterRequest,
   SelfRegisterResponse,
+  UserContact,
 } from './types';
 
 export const identityApi = {
@@ -127,6 +130,39 @@ export const identityApi = {
     return apiRequest<BatchImportUsersResponse>(
       config.identityApiUrl,
       `/api/v1/admin/tenants/${tenantId}/imports/${importId}`,
+    );
+  },
+
+  getContacts(tenantId: string) {
+    return apiRequest<UserContact[]>(
+      config.identityApiUrl,
+      `/api/v1/contacts?tenantId=${encodeURIComponent(tenantId)}`,
+    );
+  },
+
+  addContact(input: AddContactRequest) {
+    return apiRequest<UserContact>(config.identityApiUrl, '/api/v1/contacts', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  requestContactVerification(tenantId: string, contactId: string) {
+    return apiRequest<ContactVerificationRequestResult>(
+      config.identityApiUrl,
+      `/api/v1/contacts/${contactId}/verification?tenantId=${encodeURIComponent(tenantId)}`,
+      { method: 'POST' },
+    );
+  },
+
+  verifyContact(tenantId: string, contactId: string, code: string) {
+    return apiRequest<UserContact>(
+      config.identityApiUrl,
+      `/api/v1/contacts/${contactId}/verify`,
+      {
+        method: 'POST',
+        body: { tenantId, code },
+      },
     );
   },
 };

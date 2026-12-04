@@ -18,6 +18,7 @@ import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SelfRegisterPage } from './pages/SelfRegisterPage';
 import { TaskDetailPage } from './pages/TaskDetailPage';
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="workflows/:workflowId" element={<WorkflowDetailPage />} />
               <Route path="tasks" element={<TasksPage />} />
               <Route path="tasks/:taskId" element={<TaskDetailPage />} />
+              <Route path="profile" element={<ProfilePage />} />
               <Route
                 path="admin"
                 element={

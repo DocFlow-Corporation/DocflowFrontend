@@ -9,6 +9,7 @@ import {
   MenuIcon,
   SettingsIcon,
   TaskIcon,
+  UserIcon,
   WorkflowIcon,
 } from './Icons';
 
@@ -17,6 +18,7 @@ const baseNavItems = [
   { to: '/documents', label: 'Документы', icon: DocumentIcon },
   { to: '/workflows', label: 'Маршруты', icon: WorkflowIcon },
   { to: '/tasks', label: 'Мои задачи', icon: TaskIcon },
+  { to: '/profile', label: 'Мои контакты', icon: UserIcon },
 ];
 
 export function AppShell() {
