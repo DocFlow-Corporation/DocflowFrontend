@@ -91,7 +91,10 @@ export function LoginPage() {
       description="Введите идентификатор компании, почту и пароль."
       footer={
         <p>
-          Нет аккаунта? <Link to="/register">Создать компанию</Link>
+          Нет компании? <Link to="/register">Создать компанию</Link>
+          <br />
+          Уже работаете в компании?{' '}
+          <Link to="/self-register">Зарегистрироваться по почте</Link>
         </p>
       }
     >

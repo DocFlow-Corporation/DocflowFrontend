@@ -4,11 +4,15 @@ import type {
   AcceptInviteRequest,
   AdminUser,
   AuthResponse,
+  BatchImportUsersRequest,
+  BatchImportUsersResponse,
   CreateTenantUserRequest,
   InvitationPreview,
   LoginRequest,
   MeResponse,
   RegisterTenantRequest,
+  SelfRegisterRequest,
+  SelfRegisterResponse,
 } from './types';
 
 export const identityApi = {
@@ -24,6 +28,18 @@ export const identityApi = {
     return apiRequest<AuthResponse>(
       config.identityApiUrl,
       '/api/v1/auth/register',
+      {
+        method: 'POST',
+        body: input,
+        anonymous: true,
+      },
+    );
+  },
+
+  selfRegister(input: SelfRegisterRequest) {
+    return apiRequest<SelfRegisterResponse>(
+      config.identityApiUrl,
+      '/api/v1/auth/self-register',
       {
         method: 'POST',
         body: input,
@@ -92,6 +108,25 @@ export const identityApi = {
       config.identityApiUrl,
       `/api/v1/admin/tenants/${tenantId}/users`,
       { method: 'POST', body: input },
+    );
+  },
+
+  importUsers(tenantId: string, input: BatchImportUsersRequest) {
+    return apiRequest<BatchImportUsersResponse>(
+      config.identityApiUrl,
+      `/api/v1/admin/tenants/${tenantId}/users/import`,
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: input,
+      },
+    );
+  },
+
+  getImport(tenantId: string, importId: string) {
+    return apiRequest<BatchImportUsersResponse>(
+      config.identityApiUrl,
+      `/api/v1/admin/tenants/${tenantId}/imports/${importId}`,
     );
   },
 };

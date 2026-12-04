@@ -52,6 +52,74 @@ export interface AcceptInviteRequest {
   termsVersionId?: string | null;
 }
 
+export interface SelfRegisterRequest {
+  email: string;
+  displayName?: string | null;
+}
+
+export interface SelfRegisterResponse {
+  status: string;
+}
+
+export type DuplicatePolicy = 'Skip' | 'Update' | 'Fail';
+export type ImportJobStatus =
+  | 'Queued'
+  | 'Processing'
+  | 'Completed'
+  | 'CompletedWithErrors'
+  | 'Failed';
+export type ImportRowStatus =
+  | 'Created'
+  | 'Updated'
+  | 'Unchanged'
+  | 'Skipped'
+  | 'Failed';
+export type InvitationDispatchStatus =
+  | 'NotCreated'
+  | 'NotQueued'
+  | 'Queued'
+  | 'Failed';
+
+export interface ImportUserItemRequest {
+  externalId?: string | null;
+  email: string;
+  displayName?: string | null;
+  roles?: string[] | null;
+  department?: string | null;
+  managerExternalId?: string | null;
+  phone?: string | null;
+}
+
+export interface BatchImportUsersRequest {
+  atomic: boolean;
+  sendInvites: boolean;
+  duplicatePolicy: DuplicatePolicy;
+  users: ImportUserItemRequest[];
+}
+
+export interface ImportRowResult {
+  externalId?: string | null;
+  userId?: string | null;
+  invitationId?: string | null;
+  email: string;
+  status: ImportRowStatus;
+  invitationStatus?: InvitationDispatchStatus | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+}
+
+export interface BatchImportUsersResponse {
+  importId: string;
+  status: ImportJobStatus;
+  total: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  failed: number;
+  results: ImportRowResult[];
+}
+
 export interface AdminUser {
   id: string;
   tenantId: string;

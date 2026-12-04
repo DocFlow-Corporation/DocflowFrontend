@@ -19,6 +19,7 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { SelfRegisterPage } from './pages/SelfRegisterPage';
 import { TaskDetailPage } from './pages/TaskDetailPage';
 import { TasksPage } from './pages/TasksPage';
 import { WorkflowDetailPage } from './pages/WorkflowDetailPage';
@@ -43,6 +44,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/self-register" element={<SelfRegisterPage />} />
             <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
             <Route
