@@ -9,7 +9,6 @@ export function LoginPage() {
   const { status, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [tenantId, setTenantId] = useState(tokenStore.tenantId ?? '');
   const [email, setEmail] = useState(tokenStore.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -30,7 +29,7 @@ export function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login({ tenantId: tenantId.trim(), email: email.trim(), password });
+      await login({ email: email.trim(), password });
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from || '/', { replace: true });
     } catch (loginError) {
@@ -67,7 +66,6 @@ export function LoginPage() {
 
     try {
       await login({
-        tenantId: tenantId.trim(),
         email: email.trim(),
         password,
         termsVersionId: termsRequired.id,
@@ -88,7 +86,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Вход в рабочее пространство"
-      description="Введите идентификатор компании, почту и пароль."
+      description="Введите рабочую почту и пароль. Компания определится автоматически."
       footer={
         <p>
           Нет компании? <Link to="/register">Создать компанию</Link>
@@ -99,19 +97,6 @@ export function LoginPage() {
       }
     >
       <form className="form-stack" onSubmit={onSubmit}>
-        <label className="field">
-          <span>Идентификатор компании</span>
-          <input
-            name="tenantId"
-            value={tenantId}
-            onChange={(event) => setTenantId(event.target.value)}
-            placeholder="00000000-0000-0000-0000-000000000000"
-            autoComplete="organization"
-            required
-          />
-          <small>Его выдаёт администратор компании или он сохраняется после регистрации.</small>
-        </label>
-
         <label className="field">
           <span>Рабочая почта</span>
           <input

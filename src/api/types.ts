@@ -18,7 +18,7 @@ export interface MeResponse {
 }
 
 export interface LoginRequest {
-  tenantId: string;
+  tenantId?: string | null;
   email: string;
   password: string;
   termsVersionId?: string | null;
