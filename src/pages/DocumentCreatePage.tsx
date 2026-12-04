@@ -1,0 +1,320 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ApiError } from '../api/client';
+import { documentsApi } from '../api/documents';
+import type { DocumentTemplateType } from '../api/types';
+import { PageHeader } from '../components/PageHeader';
+import { useToast } from '../components/Toast';
+
+const templates: Array<{
+  value: DocumentTemplateType;
+  title: string;
+  description: string;
+}> = [
+  {
+    value: 'VacationRequest',
+    title: 'Заявление на отпуск',
+    description: 'Сотрудник, должность, даты и количество дней.',
+  },
+  {
+    value: 'TerminationOrder',
+    title: 'Приказ о прекращении договора',
+    description: 'Номер приказа, сотрудник, должность и причина.',
+  },
+  {
+    value: 'PersonalData',
+    title: 'Персональные данные',
+    description: 'Карточка сотрудника: имя, возраст и адрес.',
+  },
+];
+
+function toIsoDate(value: string) {
+  return new Date(`${value}T00:00:00Z`).toISOString();
+}
+
+export function DocumentCreatePage() {
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
+  const [templateType, setTemplateType] =
+    useState<DocumentTemplateType>('VacationRequest');
+  const [name, setName] = useState('');
+  const [values, setValues] = useState<Record<string, string>>({
+    employeeName: '',
+    position: '',
+    startDate: '',
+    endDate: '',
+    daysCount: '',
+    reason: '',
+    orderNumber: '',
+    terminationDate: '',
+    personName: '',
+    age: '',
+    address: '',
+  });
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  function update(field: string, value: string) {
+    setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function buildContent(): Record<string, unknown> {
+    switch (templateType) {
+      case 'PersonalData':
+        return {
+          name: values.personName,
+          age: Number(values.age || 0),
+          address: values.address,
+        };
+      case 'TerminationOrder':
+        return {
+          orderNumber: values.orderNumber,
+          employeeName: values.employeeName,
+          position: values.position,
+          terminationDate: toIsoDate(values.terminationDate),
+          reason: values.reason,
+        };
+      case 'VacationRequest':
+      default:
+        return {
+          employeeName: values.employeeName,
+          position: values.position,
+          startDate: toIsoDate(values.startDate),
+          endDate: toIsoDate(values.endDate),
+          daysCount: Number(values.daysCount || 0),
+          reason: values.reason || null,
+        };
+    }
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setSubmitting(true);
+
+    try {
+      const result = await documentsApi.create({
+        name: name.trim(),
+        documentTemplateType: templateType,
+        content: buildContent(),
+      });
+
+      pushToast('Документ создан. PDF собирается в фоне.', 'success');
+      navigate(`/documents/${result.documentId}`);
+    } catch (createError) {
+      setError(
+        createError instanceof ApiError
+          ? createError.message
+          : 'Не удалось создать документ. Проверьте поля.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="page page--narrow">
+      <PageHeader
+        title="Новый документ"
+        description="Выберите шаблон и заполните данные. PDF соберётся автоматически."
+        actions={
+          <Link className="button button--ghost" to="/documents">
+            К реестру
+          </Link>
+        }
+      />
+
+      <form className="form-layout" onSubmit={onSubmit}>
+        <section className="surface form-section">
+          <div className="section-heading">
+            <div>
+              <h2>Шаблон</h2>
+              <p>От него зависит набор полей и внешний вид PDF.</p>
+            </div>
+          </div>
+
+          <div className="template-grid">
+            {templates.map((template) => (
+              <button
+                key={template.value}
+                className={`template-option ${
+                  templateType === template.value ? 'template-option--active' : ''
+                }`}
+                type="button"
+                onClick={() => setTemplateType(template.value)}
+              >
+                <strong>{template.title}</strong>
+                <span>{template.description}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="surface form-section">
+          <div className="section-heading">
+            <div>
+              <h2>Данные документа</h2>
+              <p>Название увидят участники маршрута и получатели писем.</p>
+            </div>
+          </div>
+
+          <label className="field">
+            <span>Название</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Например, отпуск Иванова в марте"
+              required
+            />
+          </label>
+
+          {templateType === 'VacationRequest' ? (
+            <div className="form-grid form-grid--two">
+              <label className="field">
+                <span>Сотрудник</span>
+                <input
+                  value={values.employeeName}
+                  onChange={(event) => update('employeeName', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Должность</span>
+                <input
+                  value={values.position}
+                  onChange={(event) => update('position', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Дата начала</span>
+                <input
+                  type="date"
+                  value={values.startDate}
+                  onChange={(event) => update('startDate', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Дата окончания</span>
+                <input
+                  type="date"
+                  value={values.endDate}
+                  onChange={(event) => update('endDate', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Количество дней</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={values.daysCount}
+                  onChange={(event) => update('daysCount', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Причина</span>
+                <input
+                  value={values.reason}
+                  onChange={(event) => update('reason', event.target.value)}
+                  placeholder="Необязательно"
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {templateType === 'TerminationOrder' ? (
+            <div className="form-grid form-grid--two">
+              <label className="field">
+                <span>Номер приказа</span>
+                <input
+                  value={values.orderNumber}
+                  onChange={(event) => update('orderNumber', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Сотрудник</span>
+                <input
+                  value={values.employeeName}
+                  onChange={(event) => update('employeeName', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Должность</span>
+                <input
+                  value={values.position}
+                  onChange={(event) => update('position', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Дата увольнения</span>
+                <input
+                  type="date"
+                  value={values.terminationDate}
+                  onChange={(event) => update('terminationDate', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field field--wide">
+                <span>Причина</span>
+                <input
+                  value={values.reason}
+                  onChange={(event) => update('reason', event.target.value)}
+                  required
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {templateType === 'PersonalData' ? (
+            <div className="form-grid form-grid--two">
+              <label className="field">
+                <span>Имя</span>
+                <input
+                  value={values.personName}
+                  onChange={(event) => update('personName', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Возраст</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={150}
+                  value={values.age}
+                  onChange={(event) => update('age', event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field field--wide">
+                <span>Адрес</span>
+                <input
+                  value={values.address}
+                  onChange={(event) => update('address', event.target.value)}
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {error ? <div className="form-error">{error}</div> : null}
+
+          <div className="form-actions">
+            <Link className="button button--ghost" to="/documents">
+              Отмена
+            </Link>
+            <button className="button button--primary" disabled={submitting}>
+              {submitting ? 'Создаём…' : 'Создать документ'}
+            </button>
+          </div>
+        </section>
+      </form>
+    </div>
+  );
+}

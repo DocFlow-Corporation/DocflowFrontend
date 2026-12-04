@@ -1,0 +1,13 @@
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_BASE_PATH: ${VITE_BASE_PATH:-/}
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    environment:
+      IDENTITY_API_URL: ${IDENTITY_API_URL:-http://localhost:5056}
+      DOCUMENTS_API_URL: ${DOCUMENTS_API_URL:-http://localhost:5157}
+      WORKFLOW_API_URL: ${WORKFLOW_API_URL:-http://localhost:5171}
+    restart: unless-stopped
