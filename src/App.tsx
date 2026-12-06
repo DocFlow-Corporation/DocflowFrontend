@@ -14,7 +14,7 @@ import { UserDirectoryProvider } from './components/UserDirectoryProvider';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { AdminPage } from './pages/AdminPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { DocumentCreatePage } from './pages/DocumentCreatePage';
+import { DocumentCreatePage, DocumentVersionPage } from './pages/DocumentCreatePage';
 import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -62,6 +62,7 @@ export default function App() {
               <Route path="documents" element={<DocumentsPage />} />
               <Route path="documents/new" element={<DocumentCreatePage />} />
               <Route path="documents/:documentId" element={<DocumentDetailPage />} />
+              <Route path="documents/:documentId/versions/new" element={<DocumentVersionPage />} />
               <Route path="workflows" element={<WorkflowsPage />} />
               <Route path="workflows/:workflowId" element={<WorkflowDetailPage />} />
               <Route path="tasks" element={<TasksPage />} />

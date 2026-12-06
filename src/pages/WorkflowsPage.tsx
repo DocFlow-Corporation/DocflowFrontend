@@ -29,9 +29,9 @@ const statusOptions: Array<{ value: WorkflowInstanceStatus; label: string }> = [
 ];
 
 export function WorkflowsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const documentId = searchParams.get('documentId') || '';
-  const [status, setStatus] = useState<WorkflowInstanceStatus | ''>('');
+  const status = statusOptions.find((option) => String(option.value) === searchParams.get('status'))?.value ?? '';
   const [page, setPage] = useState(0);
 
   const { data, loading, error, reload } = useApiData<
@@ -49,7 +49,10 @@ export function WorkflowsPage() {
 
   function changeStatus(value: WorkflowInstanceStatus | '') {
     setPage(0);
-    setStatus(value);
+    const next = new URLSearchParams(searchParams);
+    if (value === '') next.delete('status');
+    else next.set('status', String(value));
+    setSearchParams(next);
   }
 
   return (

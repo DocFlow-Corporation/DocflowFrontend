@@ -27,13 +27,20 @@ export function WorkflowDetailPage() {
   const { workflowId = '' } = useParams();
   const { pushToast } = useToast();
   const { nameOf } = useUserDirectory();
+  const [commentStepId, setCommentStepId] = useState('');
   const [comment, setComment] = useState('');
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelComment, setCancelComment] = useState('');
   const [busy, setBusy] = useState(false);
 
   const { data, loading, error, reload } = useApiData<WorkflowDetails>(
-    () => workflowApi.get(workflowId),
+    async () => {
+      const [workflow, comments] = await Promise.all([
+        workflowApi.get(workflowId),
+        workflowApi.listComments(workflowId),
+      ]);
+      return { ...workflow, comments };
+    },
     [workflowId],
   );
 
@@ -42,6 +49,7 @@ export function WorkflowDetailPage() {
   if (!data) return null;
 
   const workflow = data;
+  const commentSteps = new Map(data.tasks.map((task) => [task.stepId, task.stepName]));
   const canCancel = workflow.status === 0 || workflow.status === 1;
 
   function stepNumber(order: number) {
@@ -55,7 +63,7 @@ export function WorkflowDetailPage() {
     setBusy(true);
 
     try {
-      await workflowApi.addComment(workflow.id, comment.trim());
+      await workflowApi.addComment(workflow.id, comment.trim(), commentStepId || undefined);
       setComment('');
       pushToast('Комментарий добавлен.', 'success');
       reload();
@@ -244,6 +252,9 @@ export function WorkflowDetailPage() {
                   <strong>{nameOf(item.authorUserId)}</strong>
                   <span>{formatDateTime(item.createdAt)}</span>
                 </header>
+                {item.workflowStepId && commentSteps.has(item.workflowStepId) && (
+                  <span className="muted">{commentSteps.get(item.workflowStepId)}</span>
+                )}
                 <p>{item.text}</p>
               </article>
             ))}
@@ -251,6 +262,15 @@ export function WorkflowDetailPage() {
         )}
 
         <form className="comment-form" onSubmit={addComment}>
+          {commentSteps.size > 0 && (
+            <label className="field">
+              <span>К чему относится комментарий</span>
+              <select value={commentStepId} onChange={(event) => setCommentStepId(event.target.value)}>
+                <option value="">К маршруту</option>
+                {[...commentSteps].map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="field">
             <span>Новый комментарий</span>
             <textarea

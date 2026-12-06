@@ -49,6 +49,20 @@ export const documentsApi = {
     );
   },
 
+  addVersion(documentId: string, content: Record<string, unknown>) {
+    return apiRequest<CreateDocumentResult>(
+      config.documentsApiUrl,
+      `/api/documents/${documentId}/versions`,
+      { method: 'POST', body: { content } },
+    );
+  },
+
+  remove(documentId: string) {
+    return apiRequest<void>(config.documentsApiUrl, `/api/documents/${documentId}`, {
+      method: 'DELETE',
+    });
+  },
+
   downloadPdf(documentId: string, versionId?: string) {
     const path = versionId
       ? `/api/documents/${documentId}/versions/${versionId}/pdf`

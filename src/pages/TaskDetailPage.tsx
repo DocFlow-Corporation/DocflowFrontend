@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { workflowApi } from '../api/workflow';
@@ -40,6 +40,11 @@ export function TaskDetailPage() {
   const [signatureRequest, setSignatureRequest] =
     useState<SignatureRequestResult | null>(null);
   const [code, setCode] = useState('');
+  const codeInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (signatureRequest?.taskId === taskId) codeInput.current?.focus();
+  }, [signatureRequest, taskId]);
 
   const { data, loading, error, reload } = useApiData<WorkflowTaskDetails>(
     () => workflowApi.getTask(taskId),
@@ -51,6 +56,8 @@ export function TaskDetailPage() {
   if (!data) return null;
 
   const task = data;
+  const currentRequest = signatureRequest?.taskId === task.id ? signatureRequest : null;
+  const signatureRequestId = currentRequest?.signatureRequestId ?? task.step.signatureRequestId;
 
   async function approve() {
     setBusy(true);
@@ -100,6 +107,7 @@ export function TaskDetailPage() {
 
     try {
       const result = await workflowApi.requestSignature(task.id, 0);
+      setCode('');
       setSignatureRequest(result);
       pushToast(`Код отправлен: ${result.maskedRecipient}`, 'success');
     } catch (actionError) {
@@ -116,13 +124,13 @@ export function TaskDetailPage() {
 
   async function confirmSignature(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!signatureRequest) return;
+    if (!signatureRequestId || !task.actions.canSign) return;
     setBusy(true);
 
     try {
       await workflowApi.confirmSignature(
         task.id,
-        signatureRequest.signatureRequestId,
+        signatureRequestId,
         code.trim(),
       );
       setSignatureRequest(null);
@@ -182,7 +190,7 @@ export function TaskDetailPage() {
                 onClick={() => void requestSignature()}
                 disabled={busy}
               >
-                {busy ? 'Запрашиваем…' : 'Запросить код подписи'}
+                {signatureRequestId ? 'Отправить новый код' : 'Запросить код подписи'}
               </button>
             ) : null}
           </>
@@ -261,6 +269,16 @@ export function TaskDetailPage() {
               <dt>Подпись</dt>
               <dd>{signaturePurposeLabel(data.signaturePurpose)}</dd>
             </div>
+            {data.step.signatureActId && (
+              <div>
+                <dt>Акт подписи</dt>
+                <dd><code>{data.step.signatureActId}</code></dd>
+              </div>
+            )}
+            <div>
+              <dt>Обсуждение</dt>
+              <dd><Link className="text-link" to={`/workflows/${data.workflowId}`}>Комментарии к маршруту</Link></dd>
+            </div>
           </dl>
         </section>
 
@@ -294,6 +312,36 @@ export function TaskDetailPage() {
         </section>
       </div>
 
+      {data.actions.canSign && signatureRequestId ? (
+        <section className="surface signature-panel">
+          <div className="section-heading">
+            <div>
+              <h2>Подтверждение подписи</h2>
+              <p>{currentRequest
+                ? `Код отправлен на ${currentRequest.maskedRecipient}. Действует до ${formatDateTime(currentRequest.expiresAt)}.`
+                : 'Введите код из письма или запросите новый.'}</p>
+            </div>
+          </div>
+
+          <form className="signature-form" onSubmit={confirmSignature}>
+            <label className="field">
+              <span>Код из сообщения</span>
+              <input
+                ref={codeInput}
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+              />
+            </label>
+            <button className="button button--primary" disabled={busy || !code.trim()}>
+              {busy ? 'Проверяем…' : 'Подписать документ'}
+            </button>
+          </form>
+        </section>
+      ) : null}
+
       <section className="surface surface--flush">
         <div className="section-heading section-heading--padded">
           <div>
@@ -308,36 +356,6 @@ export function TaskDetailPage() {
           />
         </div>
       </section>
-
-      {signatureRequest ? (
-        <section className="surface signature-panel">
-          <div className="section-heading">
-            <div>
-              <h2>Подтверждение подписи</h2>
-              <p>
-                Код отправлен на {signatureRequest.maskedRecipient}. Действует до{' '}
-                {formatDateTime(signatureRequest.expiresAt)}.
-              </p>
-            </div>
-          </div>
-
-          <form className="signature-form" onSubmit={confirmSignature}>
-            <label className="field">
-              <span>Код из сообщения</span>
-              <input
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-              />
-            </label>
-            <button className="button button--primary" disabled={busy || !code.trim()}>
-              {busy ? 'Проверяем…' : 'Подписать документ'}
-            </button>
-          </form>
-        </section>
-      ) : null}
 
       {dialog ? (
         <Modal

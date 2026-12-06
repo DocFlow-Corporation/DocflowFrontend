@@ -7,6 +7,7 @@ import type {
   SignatureConfirmResult,
   SignatureRequestResult,
   StartWorkflowResult,
+  WorkflowComment,
   WorkflowDashboardSummary,
   WorkflowDefinition,
   WorkflowDetails,
@@ -81,8 +82,15 @@ export const workflowApi = {
     );
   },
 
+  listComments(workflowId: string) {
+    return apiRequest<WorkflowComment[]>(
+      config.workflowApiUrl,
+      `/api/v1/workflows/${workflowId}/comments`,
+    );
+  },
+
   addComment(workflowId: string, text: string, stepId?: string) {
-    return apiRequest(
+    return apiRequest<WorkflowComment>(
       config.workflowApiUrl,
       `/api/v1/workflows/${workflowId}/comments`,
       {
@@ -177,6 +185,13 @@ export const workflowApi = {
     return apiRequest<WorkflowDefinition[]>(
       config.workflowApiUrl,
       '/api/v1/workflow-definitions',
+    );
+  },
+
+  getDefinition(definitionId: string) {
+    return apiRequest<WorkflowDefinition>(
+      config.workflowApiUrl,
+      `/api/v1/workflow-definitions/${definitionId}`,
     );
   },
 

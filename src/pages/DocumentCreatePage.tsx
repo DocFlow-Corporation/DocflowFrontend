@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { documentsApi } from '../api/documents';
 import { identityApi } from '../api/identity';
-import type { DocumentTemplateType } from '../api/types';
+import type { DocumentDetails, DocumentTemplateType } from '../api/types';
 import {
   EmployeeSelect,
   employeeName,
   type EmployeeOption,
 } from '../components/EmployeeSelect';
+import { ErrorState } from '../components/ErrorState';
+import { Spinner } from '../components/Spinner';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { useApiData } from '../hooks/useApiData';
@@ -39,11 +41,21 @@ function toIsoDate(value: string) {
   return new Date(`${value}T00:00:00Z`).toISOString();
 }
 
-export function DocumentCreatePage() {
+export function DocumentVersionPage() {
+  const { documentId = '' } = useParams();
+  const { data, loading, error, reload } = useApiData(() => documentsApi.get(documentId), [documentId]);
+
+  if (loading) return <Spinner label="Открываем документ" />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  return data ? <DocumentCreatePage key={data.id} document={data} /> : null;
+}
+
+export function DocumentCreatePage({ document }: { document?: DocumentDetails }) {
+  const returnPath = document ? `/documents/${document.id}` : '/documents';
   const navigate = useNavigate();
   const { pushToast } = useToast();
   const [templateType, setTemplateType] =
-    useState<DocumentTemplateType>('VacationRequest');
+    useState<DocumentTemplateType>(document?.templateType ?? 'VacationRequest');
   const [name, setName] = useState('');
   const [values, setValues] = useState<Record<string, string>>({
     employeeName: '',
@@ -125,13 +137,12 @@ export function DocumentCreatePage() {
     setSubmitting(true);
 
     try {
-      const result = await documentsApi.create({
-        name: name.trim(),
-        documentTemplateType: templateType,
-        content: buildContent(),
-      });
+      const content = buildContent();
+      const result = document
+        ? await documentsApi.addVersion(document.id, content)
+        : await documentsApi.create({ name: name.trim(), documentTemplateType: templateType, content });
 
-      pushToast('Документ создан. PDF собирается в фоне.', 'success');
+      pushToast(document ? 'Версия добавлена. PDF готовится.' : 'Документ создан. PDF готовится.', 'success');
 
       const params = new URLSearchParams();
 
@@ -155,16 +166,17 @@ export function DocumentCreatePage() {
   return (
     <div className="page page--narrow">
       <PageHeader
-        title="Новый документ"
-        description="Выберите шаблон и заполните данные. PDF соберётся автоматически."
+        title={document ? 'Новая версия' : 'Новый документ'}
+        description={document?.name ?? 'Выберите шаблон и заполните данные документа.'}
         actions={
-          <Link className="button button--ghost" to="/documents">
-            К реестру
+          <Link className="button button--ghost" to={returnPath}>
+            {document ? 'К документу' : 'К реестру'}
           </Link>
         }
       />
 
       <form className="form-layout" onSubmit={onSubmit}>
+        {!document && (<>
         <section className="surface form-section">
           <div className="section-heading">
             <div>
@@ -220,6 +232,7 @@ export function DocumentCreatePage() {
             </p>
           ) : null}
         </section>
+        </>)}
 
         <section className="surface form-section">
           <div className="section-heading">
@@ -229,6 +242,7 @@ export function DocumentCreatePage() {
             </div>
           </div>
 
+          {!document && (
           <label className="field">
             <span>Название</span>
             <input
@@ -238,6 +252,7 @@ export function DocumentCreatePage() {
               required
             />
           </label>
+          )}
 
           {templateType === 'VacationRequest' ? (
             <div className="form-grid form-grid--two">
@@ -383,11 +398,11 @@ export function DocumentCreatePage() {
           {error ? <div className="form-error">{error}</div> : null}
 
           <div className="form-actions">
-            <Link className="button button--ghost" to="/documents">
+            <Link className="button button--ghost" to={returnPath}>
               Отмена
             </Link>
             <button className="button button--primary" disabled={submitting}>
-              {submitting ? 'Создаём…' : 'Создать документ'}
+              {submitting ? 'Сохраняем…' : document ? 'Добавить версию' : 'Создать документ'}
             </button>
           </div>
         </section>

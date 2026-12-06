@@ -17,10 +17,12 @@ import type {
 import { useAuth } from '../auth/AuthContext';
 import { EmployeeSelect } from '../components/EmployeeSelect';
 import { ErrorState } from '../components/ErrorState';
+import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { useUserDirectory } from '../components/UserDirectoryProvider';
 import { useApiData } from '../hooks/useApiData';
 import {
   definitionStatusLabel,
@@ -31,6 +33,7 @@ import {
   initials,
   roleLabel,
   shortId,
+  stepKindLabel,
 } from '../utils/format';
 
 interface AdminData {
@@ -212,7 +215,41 @@ function invitationStatusLabel(status?: string | null) {
   return status ? labels[status] ?? status : '—';
 }
 
+function DefinitionDetails({ definitionId }: { definitionId: string }) {
+  const { nameOf } = useUserDirectory();
+  const { data, loading, error, reload } = useApiData(
+    () => workflowApi.getDefinition(definitionId),
+    [definitionId],
+  );
+
+  if (loading) return <Spinner label="Загружаем шаблон" />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return null;
+
+  return (
+    <div className="form-stack">
+      <div>
+        <strong>{data.name}</strong>
+        <p className="muted">{data.code} · версия {data.version} · {definitionStatusLabel(data.status)}</p>
+      </div>
+      {data.description && <p>{data.description}</p>}
+      <ol className="step-timeline">
+        {data.steps.map((step) => (
+          <li className="step-timeline__item" key={step.order}>
+            <span className="step-timeline__index">{step.order}</span>
+            <div className="step-timeline__body">
+              <strong>{step.name}</strong>
+              <span>{stepKindLabel(step.kind)}{step.assigneeUserId ? ' · ' + nameOf(step.assigneeUserId) : ''}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function AdminPage() {
+  const [detailDefinitionId, setDetailDefinitionId] = useState('');
   const { user } = useAuth();
   const { pushToast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -756,6 +793,9 @@ export function AdminPage() {
                       {definitionStatusLabel(definition.status)}
                     </StatusBadge>
                     <div className="admin-list__actions">
+                      <button className="text-button" type="button" onClick={() => setDetailDefinitionId(definition.id)}>
+                        Подробнее
+                      </button>
                       {definition.status !== 1 ? (
                         <button
                           className="text-button"
@@ -790,6 +830,12 @@ export function AdminPage() {
                 <p>Какой тип документа в какой маршрут отправлять.</p>
               </div>
             </div>
+
+            {detailDefinitionId && (
+              <Modal title="Шаблон маршрута" onClose={() => setDetailDefinitionId('')}>
+                <DefinitionDetails definitionId={detailDefinitionId} />
+              </Modal>
+            )}
 
             <form className="form-stack form-stack--tight" onSubmit={createRouteRule}>
               <div className="form-grid form-grid--two">

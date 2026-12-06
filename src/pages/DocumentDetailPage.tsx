@@ -42,6 +42,8 @@ export function DocumentDetailPage() {
   const { pushToast } = useToast();
   const { nameOf } = useUserDirectory();
   const [downloadingId, setDownloadingId] = useState('');
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [startMode, setStartMode] = useState<'template' | 'employee'>(
@@ -78,7 +80,22 @@ export function DocumentDetailPage() {
   const canStart =
     !document.isDeleted &&
     currentVersion?.status === 'Draft' &&
-    workflows.length === 0;
+    !workflows.some((workflow) => workflow.documentVersionId === currentVersion.id && (workflow.status === 0 || workflow.status === 1));
+  const canAddVersion = !document.isDeleted && (
+    !currentVersion || currentVersion.status === 'Draft' || currentVersion.status === 'Rejected'
+  );
+
+  async function removeDocument() {
+    setRemoving(true);
+    try {
+      await documentsApi.remove(document.id);
+      pushToast('Документ удалён.', 'success');
+      navigate('/documents');
+    } catch (removeError) {
+      pushToast(removeError instanceof ApiError ? removeError.message : 'Не удалось удалить документ.', 'error');
+      setRemoving(false);
+    }
+  }
 
   async function downloadPdf(version: DocumentVersion) {
     setDownloadingId(version.id);
@@ -172,6 +189,12 @@ export function DocumentDetailPage() {
                     : 'PDF готовится'}
               </button>
             ) : null}
+            {canAddVersion && (
+              <Link className="button button--ghost" to={`/documents/${document.id}/versions/new`}>Новая версия</Link>
+            )}
+            {!document.isDeleted && (
+              <button type="button" className="button button--danger" onClick={() => setRemoveOpen(true)}>Удалить</button>
+            )}
             {canStart ? (
               <button
                 className="button button--primary"
@@ -365,6 +388,20 @@ export function DocumentDetailPage() {
           </div>
         )}
       </section>
+
+      {removeOpen && (
+        <Modal title="Удалить документ" onClose={() => { if (!removing) setRemoveOpen(false); }}>
+          <div className="form-stack">
+            <p>Документ «{document.name}» будет удалён из реестра.</p>
+            <div className="form-actions">
+              <button type="button" className="button button--ghost" disabled={removing} onClick={() => setRemoveOpen(false)}>Отмена</button>
+              <button type="button" className="button button--danger" disabled={removing} onClick={() => void removeDocument()}>
+                {removing ? 'Удаляем…' : 'Удалить документ'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {startOpen ? (
         <Modal title="Запустить маршрут" onClose={() => setStartOpen(false)}>

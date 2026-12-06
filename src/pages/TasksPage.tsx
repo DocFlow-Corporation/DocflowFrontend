@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { workflowApi } from '../api/workflow';
 import type {
   WorkflowPagedResult,
@@ -29,7 +29,8 @@ const statusOptions: Array<{ value: WorkflowTaskStatus; label: string }> = [
 ];
 
 export function TasksPage() {
-  const [status, setStatus] = useState<WorkflowTaskStatus | ''>('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = statusOptions.find((option) => String(option.value) === searchParams.get('status'))?.value ?? '';
   const [page, setPage] = useState(0);
 
   const { data, loading, error, reload } = useApiData<
@@ -46,7 +47,10 @@ export function TasksPage() {
 
   function changeStatus(value: WorkflowTaskStatus | '') {
     setPage(0);
-    setStatus(value);
+    const next = new URLSearchParams(searchParams);
+    if (value === '') next.delete('status');
+    else next.set('status', String(value));
+    setSearchParams(next);
   }
 
   return (
