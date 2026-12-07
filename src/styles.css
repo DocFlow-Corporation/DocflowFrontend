@@ -1946,6 +1946,27 @@ h2 {
 .subscription-history-item > div { flex: 1 1 180px; }
 .subscription-history-item .field-hint { margin: 0; }
 
+/* Subscription gate */
+
+.subscription-required {
+  display: flex;
+  justify-content: center;
+  padding-top: 24px;
+}
+
+.subscription-required__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: min(100%, 640px);
+}
+
+.subscription-required__card h1,
+.subscription-required__card p {
+  margin: 0;
+}
+
 .payment-result-page .page-header { margin-bottom: 20px; }
 
 .payment-result {

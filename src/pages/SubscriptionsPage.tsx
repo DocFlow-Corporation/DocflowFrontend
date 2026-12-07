@@ -12,6 +12,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { useAuth } from '../auth/AuthContext';
 import { useApiData } from '../hooks/useApiData';
 import { formatDate } from '../utils/format';
 
@@ -59,6 +60,8 @@ function paymentLink(value: string | null) {
 
 export function SubscriptionsPage() {
   const { pushToast } = useToast();
+  const { hasRole } = useAuth();
+  const canBuy = hasRole('Admin', 'Owner');
   const plans = useApiData(() => subscriptionsApi.listPlans());
   const history = useApiData(() => subscriptionsApi.listMine());
   const [selected, setSelected] = useState<SubscriptionPlan | null>(null);
@@ -70,7 +73,7 @@ export function SubscriptionsPage() {
   const { data: subscriptions, error: historyError, reload: reloadHistory } = history;
   const hasPending = subscriptions?.some((subscription) => subscription.status === 2) ?? false;
   const historyDenied = historyError instanceof ApiError && [401, 403].includes(historyError.status);
-  const canPurchase = subscriptions !== null && !historyError;
+  const canPurchase = canBuy && subscriptions !== null && !historyError;
   const availablePlans = plans.data ?? [];
 
   useEffect(() => {
@@ -127,12 +130,17 @@ export function SubscriptionsPage() {
 
   return (
     <div className="page subscriptions-page">
-      <PageHeader title="Подписка" />
+      <PageHeader title="Подписка компании" />
 
       <section aria-labelledby="plans-heading">
         <div className="section-heading">
           <h2 id="plans-heading">Тарифы</h2>
         </div>
+        {!canBuy && (
+          <p className="field-hint">
+            Оформить или продлить подписку может администратор компании.
+          </p>
+        )}
         {plans.loading && !plans.data && <Spinner label="Загружаем тарифы" />}
         {Boolean(plans.error) && <ErrorState error={plans.error} onRetry={plans.reload} />}
         {plans.data?.length === 0 && <p className="inline-empty">Тарифы пока недоступны.</p>}
@@ -152,7 +160,9 @@ export function SubscriptionsPage() {
                     disabled={!canPurchase || Boolean(blocked)}
                     onClick={() => { setPurchaseError(''); setSelected(plan); }}
                   >
-                    {blocked ? (blocked.status === 2 ? 'Ожидает оплаты' : 'Подписка активна') : 'Выбрать тариф'}
+                    {blocked
+                      ? (blocked.status === 2 ? 'Ожидает оплаты' : 'Подписка активна')
+                      : canBuy ? 'Выбрать тариф' : 'Оформляет администратор'}
                   </button>
                 </article>
               );
@@ -163,7 +173,7 @@ export function SubscriptionsPage() {
 
       <section className="surface subscriptions-history" aria-labelledby="subscriptions-heading">
         <div className="section-heading">
-          <h2 id="subscriptions-heading">Мои подписки</h2>
+          <h2 id="subscriptions-heading">Подписки компании</h2>
           <button type="button" className="text-button" onClick={reloadHistory} disabled={history.loading}>
             Обновить
           </button>
@@ -178,7 +188,7 @@ export function SubscriptionsPage() {
         )}
 
         {!historyError && subscriptions?.length === 0 && (
-          <p className="inline-empty">У вас пока нет подписок.</p>
+          <p className="inline-empty">У компании пока нет подписок.</p>
         )}
         {!historyError && subscriptions && subscriptions.length > 0 && (
           <ul className="subscription-history-list">

@@ -24,6 +24,13 @@ export interface Subscription {
   confirmationUrl: string | null;
 }
 
+export interface TenantSubscriptionStatus {
+  hasActive: boolean;
+  planType: number | null;
+  expiresAt: string | null;
+  subscriptionId: string | null;
+}
+
 interface PurchaseResult {
   subscriptionId: string;
   confirmationUrl: string | null;
@@ -40,6 +47,13 @@ export const subscriptionsApi = {
     return apiRequest<Subscription[]>(config.subscriptionsApiUrl, '/api/subscriptions/my', {
       retryOnUnauthorized: false,
     });
+  },
+
+  getStatus() {
+    return apiRequest<TenantSubscriptionStatus>(
+      config.subscriptionsApiUrl,
+      '/api/subscriptions/my/status',
+    );
   },
 
   buy(planId: string, idempotencyKey: string) {

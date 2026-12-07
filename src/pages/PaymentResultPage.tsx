@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { subscriptionsApi, type Subscription } from '../api/subscriptions';
+import { useSubscription } from '../auth/SubscriptionContext';
 import { ErrorState } from '../components/ErrorState';
 import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/Spinner';
@@ -28,6 +29,7 @@ function isActiveSubscription(subscription: Subscription) {
 }
 
 export function PaymentResultPage() {
+  const { reload: reloadSubscription } = useSubscription();
   const [phase, setPhase] = useState<PaymentPhase>('loading');
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -105,6 +107,12 @@ export function PaymentResultPage() {
       }
     };
   }, [attempt, load]);
+
+  useEffect(() => {
+    if (phase === 'active') {
+      void reloadSubscription();
+    }
+  }, [phase, reloadSubscription]);
 
   function retry() {
     setAttempt((value) => value + 1);

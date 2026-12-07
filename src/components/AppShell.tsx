@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { initials } from '../utils/format';
+import { SubscriptionGate } from './SubscriptionGate';
 import {
   CheckIcon,
   DashboardIcon,
@@ -57,7 +58,9 @@ export function AppShell() {
       </header>
 
       <main className="main" id="main-content">
-        <Outlet />
+        <SubscriptionGate>
+          <Outlet />
+        </SubscriptionGate>
       </main>
     </div>
   );

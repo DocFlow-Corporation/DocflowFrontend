@@ -7,6 +7,7 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
+import { SubscriptionProvider } from './auth/SubscriptionContext';
 import { AppShell } from './components/AppShell';
 import { RequireAdmin, RequireAuth } from './components/Guards';
 import { ToastProvider } from './components/Toast';
@@ -44,8 +45,9 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AuthProvider>
-        <ToastProvider>
-          <Routes>
+        <SubscriptionProvider>
+          <ToastProvider>
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/self-register" element={<SelfRegisterPage />} />
@@ -82,10 +84,11 @@ export default function App() {
               />
             </Route>
 
-            <Route path="*" element={<NotFoundPage />} />
-            <Route path="/index.html" element={<Navigate to="/" replace />} />
-          </Routes>
-        </ToastProvider>
+              <Route path="*" element={<NotFoundPage />} />
+              <Route path="/index.html" element={<Navigate to="/" replace />} />
+            </Routes>
+          </ToastProvider>
+        </SubscriptionProvider>
       </AuthProvider>
     </BrowserRouter>
   );
