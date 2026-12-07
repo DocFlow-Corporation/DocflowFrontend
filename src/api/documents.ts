@@ -3,6 +3,7 @@ import { apiBlob, apiRequest } from './client';
 import type {
   CreateDocumentRequest,
   CreateDocumentResult,
+  DocumentContent,
   DocumentDetails,
   DocumentStatus,
   DocumentSummary,
@@ -49,7 +50,7 @@ export const documentsApi = {
     );
   },
 
-  addVersion(documentId: string, content: Record<string, unknown>) {
+  addVersion(documentId: string, content: DocumentContent) {
     return apiRequest<CreateDocumentResult>(
       config.documentsApiUrl,
       `/api/documents/${documentId}/versions`,

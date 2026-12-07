@@ -258,10 +258,16 @@ export interface CreateDocumentResult {
   pdfStatus: S3FileStatus;
 }
 
+export interface DocumentContent {
+  required: Record<string, string | number | null>;
+  mainInformation: { heading: string; text: string; order: number }[];
+  signatures: { name: string; role: string | null; order: number }[];
+}
+
 export interface CreateDocumentRequest {
   name: string;
   documentTemplateType: DocumentTemplateType;
-  content: Record<string, unknown>;
+  content: DocumentContent;
 }
 
 export type WorkflowInstanceStatus = 0 | 1 | 2 | 3 | 4;
@@ -270,7 +276,6 @@ export type WorkflowStepStatus = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type WorkflowTaskStatus = 0 | 1 | 2 | 3 | 4 | 5;
 export type WorkflowDecisionType = 0 | 1 | 2 | 3;
 export type WorkflowSignaturePurpose = 0 | 1 | 2;
-export type DefinitionStatus = 0 | 1 | 2;
 
 export interface WorkflowActions {
   canApprove: boolean;
@@ -285,7 +290,6 @@ export interface WorkflowStep {
   kind: WorkflowStepKind;
   status: WorkflowStepStatus;
   assigneeUserId?: string | null;
-  assigneeRoleCode?: string | null;
   activatedAt?: string | null;
   dueAt?: string | null;
   completedAt?: string | null;
@@ -339,6 +343,13 @@ export interface WorkflowDetails {
   steps: WorkflowStep[];
   tasks: WorkflowTaskSummary[];
   comments: WorkflowComment[];
+}
+
+export interface StartWorkflowStep {
+  assigneeUserId: string;
+  kind: 0 | 1;
+  name?: string;
+  dueInHours?: number;
 }
 
 export interface StartWorkflowResult {
@@ -420,65 +431,4 @@ export interface SignatureConfirmResult {
   taskStatus: WorkflowTaskStatus;
   stepStatus: WorkflowStepStatus;
   workflowStatus: WorkflowInstanceStatus;
-}
-
-export interface WorkflowDefinitionStep {
-  order: number;
-  name: string;
-  kind: WorkflowStepKind;
-  assigneeUserId: string;
-  assigneeRoleCode?: string | null;
-  activatedAt?: string | null;
-  dueAt?: string | null;
-  completedAt?: string | null;
-  signatureRequestId?: string | null;
-  signatureActId?: string | null;
-}
-
-export interface WorkflowDefinition {
-  id: string;
-  tenantId: string;
-  code: string;
-  name: string;
-  description: string;
-  version: number;
-  status: DefinitionStatus;
-  createdAt: string;
-  updatedAt?: string | null;
-  steps: WorkflowStep[];
-}
-
-export interface RouteRule {
-  id: string;
-  tenantId: string;
-  name: string;
-  priority: number;
-  documentType?: string | null;
-  isActive: boolean;
-  workflowDefinitionId: string;
-  workflowDefinitionCode: string;
-  createdAt: string;
-}
-
-export interface CreateDefinitionRequest {
-  code: string;
-  name: string;
-  description: string;
-  version: number;
-  steps: Array<{
-    order: number;
-    name: string;
-    kind: WorkflowStepKind;
-    assigneeUserId: string;
-    isRequired: boolean;
-    signaturePurpose?: WorkflowSignaturePurpose | null;
-    dueInHours?: number | null;
-  }>;
-}
-
-export interface CreateRouteRuleRequest {
-  name: string;
-  priority: number;
-  documentType?: string | null;
-  workflowDefinitionId: string;
 }

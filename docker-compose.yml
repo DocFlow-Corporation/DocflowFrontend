@@ -10,4 +10,5 @@ services:
       IDENTITY_API_URL: ${IDENTITY_API_URL:-http://localhost:5056}
       DOCUMENTS_API_URL: ${DOCUMENTS_API_URL:-http://localhost:5157}
       WORKFLOW_API_URL: ${WORKFLOW_API_URL:-http://localhost:5171}
+      SUBSCRIPTIONS_API_URL: ${SUBSCRIPTIONS_API_URL:-http://127.0.0.1:5197}
     restart: unless-stopped

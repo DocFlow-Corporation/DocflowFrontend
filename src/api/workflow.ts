@@ -1,15 +1,12 @@
 import { config } from '../config';
 import { apiRequest } from './client';
 import type {
-  CreateDefinitionRequest,
-  CreateRouteRuleRequest,
-  RouteRule,
   SignatureConfirmResult,
   SignatureRequestResult,
   StartWorkflowResult,
+  StartWorkflowStep,
   WorkflowComment,
   WorkflowDashboardSummary,
-  WorkflowDefinition,
   WorkflowDetails,
   WorkflowInstanceStatus,
   WorkflowListItem,
@@ -53,19 +50,19 @@ export const workflowApi = {
     );
   },
 
-  start(documentId: string, versionId: string, assigneeUserId?: string) {
+  start(
+    documentId: string,
+    versionId: string,
+    steps: StartWorkflowStep[],
+    idempotencyKey: string,
+  ) {
     return apiRequest<StartWorkflowResult>(
       config.workflowApiUrl,
       '/api/v1/workflows',
       {
         method: 'POST',
-        headers: idempotencyHeaders(),
-        body: {
-          documentId,
-          versionId,
-          correlationId: null,
-          assigneeUserId: assigneeUserId || null,
-        },
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: { documentId, versionId, steps },
       },
     );
   },
@@ -178,67 +175,6 @@ export const workflowApi = {
     return apiRequest<WorkflowDashboardSummary>(
       config.workflowApiUrl,
       '/api/v1/dashboard/workflow-summary',
-    );
-  },
-
-  listDefinitions() {
-    return apiRequest<WorkflowDefinition[]>(
-      config.workflowApiUrl,
-      '/api/v1/workflow-definitions',
-    );
-  },
-
-  getDefinition(definitionId: string) {
-    return apiRequest<WorkflowDefinition>(
-      config.workflowApiUrl,
-      `/api/v1/workflow-definitions/${definitionId}`,
-    );
-  },
-
-  createDefinition(input: CreateDefinitionRequest) {
-    return apiRequest<WorkflowDefinition>(
-      config.workflowApiUrl,
-      '/api/v1/workflow-definitions',
-      { method: 'POST', body: input },
-    );
-  },
-
-  activateDefinition(definitionId: string) {
-    return apiRequest<WorkflowDefinition>(
-      config.workflowApiUrl,
-      `/api/v1/admin/workflow-definitions/${definitionId}/activate`,
-      { method: 'POST' },
-    );
-  },
-
-  archiveDefinition(definitionId: string) {
-    return apiRequest<WorkflowDefinition>(
-      config.workflowApiUrl,
-      `/api/v1/admin/workflow-definitions/${definitionId}/archive`,
-      { method: 'POST' },
-    );
-  },
-
-  listRouteRules() {
-    return apiRequest<RouteRule[]>(
-      config.workflowApiUrl,
-      '/api/v1/admin/workflow-route-rules',
-    );
-  },
-
-  createRouteRule(input: CreateRouteRuleRequest) {
-    return apiRequest<RouteRule>(
-      config.workflowApiUrl,
-      '/api/v1/admin/workflow-route-rules',
-      { method: 'POST', body: input },
-    );
-  },
-
-  deactivateRouteRule(routeRuleId: string) {
-    return apiRequest<RouteRule>(
-      config.workflowApiUrl,
-      `/api/v1/admin/workflow-route-rules/${routeRuleId}/deactivate`,
-      { method: 'POST' },
     );
   },
 };

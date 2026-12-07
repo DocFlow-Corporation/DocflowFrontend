@@ -83,7 +83,10 @@ export function EmployeeSelect({
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') setOpen(false);
+          if (event.key === 'Escape' && open) {
+            event.stopPropagation();
+            setOpen(false);
+          }
         }}
       >
         <span>{selected ? employeeName(selected) : loading ? 'Загрузка сотрудников…' : placeholder}</span>
@@ -101,7 +104,12 @@ export function EmployeeSelect({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск по имени или email"
             onKeyDown={(event) => {
-              if (event.key === 'Escape') setOpen(false);
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setOpen(false);
+                rootRef.current?.querySelector('button')?.focus();
+              }
+              if (event.key === 'Enter') event.preventDefault();
             }}
           />
 

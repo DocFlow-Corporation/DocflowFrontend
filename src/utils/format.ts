@@ -1,5 +1,4 @@
 import type {
-  DefinitionStatus,
   DocumentStatus,
   DocumentTemplateType,
   WorkflowDecisionType,
@@ -185,19 +184,6 @@ export function signaturePurposeLabel(value?: WorkflowSignaturePurpose | null) {
   }
 }
 
-export function definitionStatusLabel(value: DefinitionStatus) {
-  switch (value) {
-    case 0:
-      return 'Черновик';
-    case 1:
-      return 'Активен';
-    case 2:
-      return 'В архиве';
-    default:
-      return 'Неизвестно';
-  }
-}
-
 export function decisionTypeLabel(value: WorkflowDecisionType) {
   switch (value) {
     case 0:
@@ -301,21 +287,6 @@ export function stepStatusTone(
     case 4:
       return 'neutral';
     case 5:
-      return 'warning';
-    default:
-      return 'neutral';
-  }
-}
-
-export function definitionStatusTone(
-  value: DefinitionStatus,
-): 'neutral' | 'active' | 'success' | 'danger' | 'warning' {
-  switch (value) {
-    case 0:
-      return 'neutral';
-    case 1:
-      return 'success';
-    case 2:
       return 'warning';
     default:
       return 'neutral';

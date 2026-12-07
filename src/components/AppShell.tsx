@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { initials } from '../utils/format';
 import {
+  CheckIcon,
   DashboardIcon,
   DocumentIcon,
   LogOutIcon,
@@ -15,6 +16,7 @@ const baseNavItems = [
   { to: '/documents', label: 'Документы', icon: DocumentIcon },
   { to: '/tasks', label: 'Задачи', icon: TaskIcon },
   { to: '/workflows', label: 'Маршруты', icon: WorkflowIcon },
+  { to: '/subscriptions', label: 'Подписка', icon: CheckIcon },
 ];
 
 export function AppShell() {

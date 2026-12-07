@@ -2,14 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { documentsApi } from '../api/documents';
-import { identityApi } from '../api/identity';
 import { workflowApi } from '../api/workflow';
 import type {
   DocumentDetails,
   DocumentVersion,
   WorkflowListItem,
 } from '../api/types';
-import { EmployeeSelect } from '../components/EmployeeSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { Modal } from '../components/Modal';
@@ -17,6 +15,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PdfPreview } from '../components/PdfPreview';
 import { Spinner } from '../components/Spinner';
 import { StatusBadge } from '../components/StatusBadge';
+import { StartWorkflowDialog } from '../components/StartWorkflowDialog';
 import { useToast } from '../components/Toast';
 import { useUserDirectory } from '../components/UserDirectoryProvider';
 import { useApiData } from '../hooks/useApiData';
@@ -44,21 +43,8 @@ export function DocumentDetailPage() {
   const [downloadingId, setDownloadingId] = useState('');
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
-  const [startMode, setStartMode] = useState<'template' | 'employee'>(
-    searchParams.get('assignee') ? 'employee' : 'template',
-  );
-  const [assigneeUserId, setAssigneeUserId] = useState(
-    searchParams.get('assignee') ?? '',
-  );
   const [previewVersionId, setPreviewVersionId] = useState('');
-
-  const {
-    data: employeesData,
-    loading: employeesLoading,
-  } = useApiData(() => identityApi.searchUsers(), []);
-  const employees = employeesData ?? [];
 
   const { data, loading, error, reload } = useApiData<DocumentPageData>(async () => {
     const [document, workflows] = await Promise.all([
@@ -120,48 +106,6 @@ export function DocumentDetailPage() {
     }
   }
 
-  async function startWorkflow() {
-    if (!currentVersion) return;
-
-    if (startMode === 'employee' && !assigneeUserId) {
-      pushToast('Выберите сотрудника для маршрута.', 'error');
-      return;
-    }
-
-    setStarting(true);
-
-    try {
-      const result = await workflowApi.start(
-        document.id,
-        currentVersion.id,
-        startMode === 'employee' ? assigneeUserId : undefined,
-      );
-      pushToast('Маршрут запущен.', 'success');
-      setStartOpen(false);
-      navigate(`/workflows/${result.workflowId}`);
-    } catch (startError) {
-      if (
-        startError instanceof ApiError &&
-        startError.code === 'workflow.no_route_definition'
-      ) {
-        setStartMode('employee');
-        pushToast(
-          'Для этого типа не настроен шаблон. Выберите сотрудника.',
-          'error',
-        );
-      } else {
-        pushToast(
-          startError instanceof ApiError
-            ? startError.message
-            : 'Не удалось запустить маршрут.',
-          'error',
-        );
-      }
-    } finally {
-      setStarting(false);
-    }
-  }
-
   return (
     <div className="page">
       <PageHeader
@@ -200,7 +144,6 @@ export function DocumentDetailPage() {
                 className="button button--primary"
                 type="button"
                 onClick={() => setStartOpen(true)}
-                disabled={starting}
               >
                 Запустить маршрут
               </button>
@@ -271,7 +214,7 @@ export function DocumentDetailPage() {
               <strong>Маршрут ещё не запущен.</strong>
               <p>
                 {canStart
-                  ? 'Нажмите «Запустить маршрут», чтобы отправить документ на согласование.'
+                  ? 'Нажмите «Запустить маршрут», чтобы отправить документ на согласование или подпись.'
                   : 'Дождитесь готовности PDF или нужного статуса версии.'}
               </p>
             </div>
@@ -316,8 +259,10 @@ export function DocumentDetailPage() {
 
         <div className="pdf-preview-wrap">
           <PdfPreview
+            key={previewVersionId || currentVersion?.id || document.id}
             documentId={document.id}
             versionId={previewVersionId || currentVersion?.id}
+            showStatusStamp
           />
         </div>
       </section>
@@ -403,71 +348,20 @@ export function DocumentDetailPage() {
         </Modal>
       )}
 
-      {startOpen ? (
-        <Modal title="Запустить маршрут" onClose={() => setStartOpen(false)}>
-          <div className="form-stack">
-            <p className="modal-copy">
-              Выберите готовый шаблон маршрута или укажите сотрудника, который
-              должен согласовать документ.
-            </p>
-
-            <label className="check-row">
-              <input
-                type="radio"
-                name="start-mode"
-                checked={startMode === 'template'}
-                onChange={() => setStartMode('template')}
-              />
-              <span>По шаблону</span>
-            </label>
-
-            <label className="check-row">
-              <input
-                type="radio"
-                name="start-mode"
-                checked={startMode === 'employee'}
-                onChange={() => setStartMode('employee')}
-              />
-              <span>Выбрать сотрудника</span>
-            </label>
-
-            {startMode === 'employee' ? (
-              <label className="field">
-                <span>Согласующий</span>
-                <EmployeeSelect
-                  users={employees}
-                  value={assigneeUserId}
-                  onChange={(id) => setAssigneeUserId(id)}
-                  loading={employeesLoading}
-                  placeholder="Выберите сотрудника"
-                />
-              </label>
-            ) : null}
-
-            <div className="form-actions">
-              <button
-                className="button button--ghost"
-                type="button"
-                onClick={() => setStartOpen(false)}
-                disabled={starting}
-              >
-                Отмена
-              </button>
-              <button
-                className="button button--primary"
-                type="button"
-                onClick={() => void startWorkflow()}
-                disabled={
-                  starting ||
-                  (startMode === 'employee' && !assigneeUserId)
-                }
-              >
-                {starting ? 'Запускаем…' : 'Запустить'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
+      {startOpen && currentVersion && (
+        <StartWorkflowDialog
+          key={currentVersion.id}
+          documentId={document.id}
+          versionId={currentVersion.id}
+          initialAssigneeId={searchParams.get('assignee') ?? undefined}
+          onClose={() => setStartOpen(false)}
+          onStarted={(result) => {
+            pushToast(result.created ? 'Маршрут запущен.' : 'У этой версии уже есть маршрут.', 'success');
+            setStartOpen(false);
+            navigate(`/workflows/${result.workflowId}`);
+          }}
+        />
+      )}
     </div>
   );
 }

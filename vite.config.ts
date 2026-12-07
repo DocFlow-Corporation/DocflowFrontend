@@ -22,6 +22,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/documents-api/, ''),
         },
+        '/subscriptions-api': {
+          target: env.VITE_SUBSCRIPTIONS_PROXY_TARGET || 'http://127.0.0.1:5197',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/subscriptions-api/, ''),
+        },
         '/workflow-api': {
           target: env.VITE_WORKFLOW_PROXY_TARGET || 'http://localhost:5171',
           changeOrigin: true,

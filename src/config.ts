@@ -2,6 +2,7 @@ export interface RuntimeConfig {
   identityApiUrl?: string;
   documentsApiUrl?: string;
   workflowApiUrl?: string;
+  subscriptionsApiUrl?: string;
 }
 
 declare global {
@@ -29,5 +30,9 @@ export const config = {
   workflowApiUrl: normalizeUrl(
     runtime.workflowApiUrl || import.meta.env.VITE_WORKFLOW_API_URL,
     '/workflow-api',
+  ),
+  subscriptionsApiUrl: normalizeUrl(
+    runtime.subscriptionsApiUrl || import.meta.env.VITE_SUBSCRIPTIONS_API_URL,
+    '/subscriptions-api',
   ),
 };

@@ -177,7 +177,6 @@ export function WorkflowDetailPage() {
                   <span>
                     {stepKindLabel(step.kind)}
                     {step.assigneeUserId ? ` · ${nameOf(step.assigneeUserId)}` : ''}
-                    {step.assigneeRoleCode ? ` · ${step.assigneeRoleCode}` : ''}
                   </span>
                   <div className="step-timeline__dates">
                     {step.activatedAt ? (
