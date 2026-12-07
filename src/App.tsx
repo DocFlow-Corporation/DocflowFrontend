@@ -19,6 +19,7 @@ import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PaymentResultPage } from './pages/PaymentResultPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SelfRegisterPage } from './pages/SelfRegisterPage';
@@ -69,6 +70,7 @@ export default function App() {
               <Route path="tasks" element={<TasksPage />} />
               <Route path="tasks/:taskId" element={<TaskDetailPage />} />
               <Route path="subscriptions" element={<SubscriptionsPage />} />
+              <Route path="payment-result" element={<PaymentResultPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route
                 path="admin"
