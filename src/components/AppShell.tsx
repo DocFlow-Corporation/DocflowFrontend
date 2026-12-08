@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { initials } from '../utils/format';
+import { BrandMark } from './BrandMark';
 import { SubscriptionGate } from './SubscriptionGate';
 import {
   CheckIcon,
@@ -32,8 +33,8 @@ export function AppShell() {
       <header className="app-header">
         <div className="app-header__inner">
           <Link className="app-header__brand" to="/">
-            <span className="app-header__mark"><DocumentIcon size={20} /></span>
-            DocFlow
+            <BrandMark />
+            <span>DocFlow<small>Документооборот</small></span>
           </Link>
 
           <nav className="app-header__nav" aria-label="Основная навигация">
@@ -44,6 +45,8 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
+
+          <div className="workspace-note"><span className="workspace-note__dot" />Рабочее пространство<p>Документы и решения вашей команды</p></div>
 
           <div className="app-header__account">
             <NavLink className="app-profile-link" to="/profile" aria-label="Профиль и контакты" title={user?.email}>
@@ -58,6 +61,7 @@ export function AppShell() {
       </header>
 
       <main className="main" id="main-content">
+        <div className="workspace-topbar"><span>Электронный документооборот</span><Link to="/profile">Мой профиль</Link></div>
         <SubscriptionGate>
           <Outlet />
         </SubscriptionGate>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandMark } from './BrandMark';
 
 export function AuthLayout({
   title,
@@ -16,28 +17,26 @@ export function AuthLayout({
     <div className="auth-shell">
       <aside className="auth-aside">
         <Link className="auth-brand" to="/login">
-          <span className="brand-mark brand-mark--large">DF</span>
+          <BrandMark />
           <span>
             <strong>DocFlow</strong>
-            <small>реестр документов</small>
+            <small>Электронный документооборот</small>
           </span>
         </Link>
 
         <div className="auth-aside__copy">
-          <p className="auth-aside__quote">
-            «Документ живёт не в папке, а в цепочке решений.»
-          </p>
+          <h2 className="auth-aside__quote">Каждое решение.<br />На своём месте.</h2>
           <p>
-            DocFlow собирает заявления, приказы и согласования в один
-            прослеживаемый маршрут — от черновика до подписи.
+            Создавайте документы, согласовывайте с коллегами
+            и подписывайте в одном рабочем пространстве.
           </p>
         </div>
 
-        <div className="auth-aside__ledger" aria-hidden="true">
-          <span>Черновик</span>
-          <span>Согласование</span>
-          <span>Подпись</span>
+        <div className="auth-route" aria-hidden="true">
+          <div className="auth-route__document"><span className="auth-route__file">Д</span><div><strong>Документ готов к работе</strong><span>Один маршрут от идеи до подписи</span></div></div>
+          <div className="auth-route__steps"><span><i />Создание</span><span><i />Согласование</span><span><i />Подписание</span></div>
         </div>
+        <p className="auth-aside__footer">DocFlow · Рабочее пространство вашей команды</p>
       </aside>
 
       <main className="auth-main">
