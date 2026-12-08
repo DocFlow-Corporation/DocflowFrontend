@@ -1,0 +1,21 @@
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN VITE_BASE_PATH=/ \
+    VITE_IDENTITY_API_URL=/identity-api \
+    VITE_DOCUMENTS_API_URL=/documents-api \
+    VITE_WORKFLOW_API_URL=/workflow-api \
+    VITE_SUBSCRIPTIONS_API_URL=/subscriptions-api \
+    npm run build
+
+FROM nginx:1.30-alpine
+ENV PORT=10000 \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER="^(PORT|NGINX_LOCAL_RESOLVERS|VITE_(IDENTITY|DOCUMENTS|WORKFLOW|SUBSCRIPTIONS)_API_URL)$"
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY deploy/render/default.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/render/19-check-api-env.envsh /docker-entrypoint.d/19-check-api-env.envsh
+RUN chmod +x /docker-entrypoint.d/19-check-api-env.envsh
+EXPOSE 10000

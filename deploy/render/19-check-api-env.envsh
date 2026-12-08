@@ -1,0 +1,22 @@
+#!/bin/sh
+
+# The nginx entrypoint sources this script before substituting the template.
+check_origin() {
+    name="$1"
+    value="$2"
+    if [ "$(printf '%s\n' "$value" | wc -l)" -ne 1 ] ||
+        ! printf '%s\n' "$value" | grep -Eq '^https?://[[:alnum:]][[:alnum:].-]*(:[0-9]+)?$'; then
+        printf '%s must contain an HTTP(S) origin without a path.\n' "$name" >&2
+        exit 1
+    fi
+}
+
+VITE_IDENTITY_API_URL="${VITE_IDENTITY_API_URL%/}"
+VITE_DOCUMENTS_API_URL="${VITE_DOCUMENTS_API_URL%/}"
+VITE_WORKFLOW_API_URL="${VITE_WORKFLOW_API_URL%/}"
+VITE_SUBSCRIPTIONS_API_URL="${VITE_SUBSCRIPTIONS_API_URL%/}"
+
+check_origin VITE_IDENTITY_API_URL "$VITE_IDENTITY_API_URL"
+check_origin VITE_DOCUMENTS_API_URL "$VITE_DOCUMENTS_API_URL"
+check_origin VITE_WORKFLOW_API_URL "$VITE_WORKFLOW_API_URL"
+check_origin VITE_SUBSCRIPTIONS_API_URL "$VITE_SUBSCRIPTIONS_API_URL"
