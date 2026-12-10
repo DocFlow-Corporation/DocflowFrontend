@@ -1,11 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { identityApi } from '../api/identity';
-import type { StartWorkflowResult, StartWorkflowStep } from '../api/types';
+import type { DirectoryUser, StartWorkflowResult, StartWorkflowStep } from '../api/types';
 import { workflowApi } from '../api/workflow';
 import { useAuth } from '../auth/AuthContext';
 import { useApiData } from '../hooks/useApiData';
-import { EmployeeSelect } from './EmployeeSelect';
+import { employeeName, EmployeeSelect } from './EmployeeSelect';
 import { ArrowRightIcon, PlusIcon } from './Icons';
 import { Modal } from './Modal';
 
@@ -15,10 +15,45 @@ interface StepDraft {
   kind: StartWorkflowStep['kind'];
   name: string;
   dueInHours: string;
+  suggestedRole?: string;
 }
 
 function createStep(assigneeUserId = ''): StepDraft {
   return { id: crypto.randomUUID(), assigneeUserId, kind: 0, name: '', dueInHours: '' };
+}
+
+const employeeRoles: Readonly<Record<string, string>> = {
+  администратор: 'admin',
+  бухгалтер: 'accountant',
+  директор: 'director',
+  кадровик: 'hr',
+  менеджер: 'manager',
+  руководитель: 'manager',
+  юрист: 'lawyer',
+  аудитор: 'auditor',
+  владелец: 'owner',
+};
+
+function normalizeEmployeeQuery(value: string) {
+  return value.trim().toLowerCase().replaceAll('ё', 'е').replace(/\s+/g, ' ');
+}
+
+function findSuggestedAssignee(hint: string, employees: DirectoryUser[]) {
+  const query = normalizeEmployeeQuery(hint);
+  if (!query) return '';
+
+  const active = employees.filter((employee) => employee.isActive);
+  const named = active.filter((employee) => {
+    const { email, firstName, lastName, middleName } = employee;
+    const names = [email, employeeName(employee), `${firstName} ${lastName}`, `${lastName} ${firstName}`];
+    if (middleName) names.push(`${lastName} ${firstName} ${middleName}`, `${firstName} ${middleName} ${lastName}`);
+    return names.some((name) => normalizeEmployeeQuery(name) === query);
+  });
+  if (named.length) return named.length === 1 ? named[0].id : '';
+
+  const role = Object.hasOwn(employeeRoles, query) ? employeeRoles[query] : query;
+  const byRole = active.filter((employee) => employee.roles.some((code) => code.toLowerCase() === role));
+  return byRole.length === 1 ? byRole[0].id : '';
 }
 
 function launchError(error: unknown) {
@@ -54,6 +89,11 @@ export function StartWorkflowDialog({
   const [steps, setSteps] = useState(() => [createStep(initialAssigneeId)]);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
+  const [description, setDescription] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [draftError, setDraftError] = useState('');
+  const draftRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => draftRequest.current?.abort(), []);
   const pendingRequest = useRef(false);
   const lastSubmission = useRef<{ payload: string; key: string } | null>(null);
   const { data: employees, loading, error: directoryError, reload } = useApiData(
@@ -81,13 +121,46 @@ export function StartWorkflowDialog({
     });
   }
 
+  async function suggestRoute() {
+    if (!description.trim() || draftRequest.current || pendingRequest.current) return;
+    const controller = new AbortController();
+    draftRequest.current = controller;
+    setGenerating(true);
+    setDraftError('');
+    try {
+      const draft = await workflowApi.suggestRoute(description.trim(), controller.signal);
+      if (controller.signal.aborted) return;
+      if (!draft.steps.length) {
+        setDraftError('Укажите, кто и в каком порядке согласует или подписывает документ.');
+        return;
+      }
+      const suggested = draft.steps.map(({ role, kind }): StepDraft => ({
+        ...createStep(findSuggestedAssignee(role, employees ?? [])),
+        kind: kind === 'Signature' ? 1 : 0,
+        suggestedRole: role,
+      }));
+      setSteps((current) => {
+        const first = current[0];
+        const empty = current.length === 1 && first.kind === 0 && !first.name &&
+          !first.assigneeUserId && !first.dueInHours && !first.suggestedRole;
+        return empty ? suggested : [...current, ...suggested];
+      });
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setDraftError(error instanceof ApiError ? error.message : 'Не удалось получить черновик. Попробуйте ещё раз.');
+    } finally {
+      if (!controller.signal.aborted) setGenerating(false);
+      draftRequest.current = null;
+    }
+  }
+
   function close() {
     if (!pendingRequest.current) onClose();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canStart || pendingRequest.current) return;
+    if (!canStart || pendingRequest.current || draftRequest.current) return;
 
     const routeSteps: StartWorkflowStep[] = steps.map((step) => ({
       assigneeUserId: step.assigneeUserId,
@@ -135,6 +208,21 @@ export function StartWorkflowDialog({
         {employees?.length === 0 && !loading && !directoryError && (
           <p className="field-hint">В компании нет доступных сотрудников.</p>
         )}
+        <div className="form-stack">
+          <label className="field">
+            <span>Маршрут по описанию</span>
+            <textarea rows={2} maxLength={2000} value={description}
+              onChange={(event) => { setDescription(event.target.value); setDraftError(''); }}
+              placeholder="Сначала бухгалтер согласует, потом директор подписывает"
+              disabled={starting || generating} />
+          </label>
+          <button type="button" className="button button--ghost"
+            disabled={starting || generating || loading || !description.trim()}
+            onClick={() => void suggestRoute()}>
+            {generating ? 'Готовим шаги…' : 'Добавить шаги по описанию'}
+          </button>
+          {draftError && <p className="form-error" role="alert">{draftError}</p>}
+        </div>
         <ol className="route-builder__steps">
           {steps.map((step, index) => {
             const order = index + (addsAdminApproval ? 2 : 1);
@@ -172,7 +260,7 @@ export function StartWorkflowDialog({
                 </div>
                 <div className="form-grid form-grid--two">
                   <label className="field">
-                    <span>Исполнитель</span>
+                    <span>Исполнитель{step.suggestedRole ? ` · ${step.suggestedRole}` : ''}</span>
                     <EmployeeSelect
                       users={employees ?? []}
                       value={step.assigneeUserId}
@@ -233,7 +321,7 @@ export function StartWorkflowDialog({
         {startError && <p className="form-error" role="alert">{startError}</p>}
         <div className="form-actions">
           <button type="button" className="button button--ghost" onClick={close} disabled={starting}>Отмена</button>
-          <button className="button button--primary" disabled={!canStart || starting}>
+          <button className="button button--primary" disabled={!canStart || starting || generating}>
             {starting ? 'Запускаем…' : 'Запустить'}
           </button>
         </div>

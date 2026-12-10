@@ -50,6 +50,13 @@ export const workflowApi = {
     );
   },
 
+  suggestRoute(description: string, signal: AbortSignal) {
+    return apiRequest<{ steps: { role: string; kind: 'Approval' | 'Signature' }[] }>(
+      config.workflowApiUrl, '/api/v1/workflows/route-draft',
+      { method: 'POST', body: { description }, signal },
+    );
+  },
+
   start(
     documentId: string,
     versionId: string,

@@ -28,6 +28,14 @@ server {
         return 200 "ok\n";
     }
 
+    location = /workflow-api/api/v1/workflows/route-draft {
+        proxy_read_timeout 250s;
+        proxy_pass $api_origin$api_path;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
     location ~ ^/(?<api_prefix>identity-api|documents-api|workflow-api|subscriptions-api)(?:/|$) {
         if ($api_origin = "") { return 404; }
         proxy_pass $api_origin$api_path;
